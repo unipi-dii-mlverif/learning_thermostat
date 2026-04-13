@@ -12,11 +12,13 @@ class Model(Fmi2FMU):
         self.H_init = 20.0
         self.UL_init = 0.0
         self.LL_init = 10.0
+        self.open_lid_at_time = -1.0
         # Output variables
         self.LL_out = 10.0
         self.UL_out = 0.0
         self.H_out = 20.0
         self.C_out = 30.0
+        self.open_lid_out = False
         # Input variables
         self.heater_on_in = False
         self.T_heater_in = 0.0
@@ -30,6 +32,7 @@ class Model(Fmi2FMU):
         self.UL_out = self.UL_init
         self.H_out = self.H_init
         self.C_out = self.C_init
+        self.open_lid_out = (self.open_lid_at_time >= 0.0 and current_time >= self.open_lid_at_time)
         # Initialize inputs
         self.heater_on_in = False
         self.T_heater_in = 0.0

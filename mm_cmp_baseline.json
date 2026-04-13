@@ -39,6 +39,9 @@
       "{Plant}.PlantInstance.T_room_in",
       "{Supervisor}.SupervisorInstance.T_room_in",
       "{KalmanFilter}.KalmanFilterInstance.T_room_in"
+    ],
+    "{Supervisor}.SupervisorInstance.open_lid_out": [
+      "{Plant}.PlantInstance.open_lid_in"
     ]
   },
   "parameters": {
@@ -46,6 +49,7 @@
     "{KalmanFilter}.KalmanFilterInstance.STEP_SIZE": 2,
     "{Supervisor}.SupervisorInstance.LL_init": 5.0,
     "{Supervisor}.SupervisorInstance.UL_init": 0.0,
+    "{Supervisor}.SupervisorInstance.open_lid_at_time": 400.0,
     "{ThermostatML}.ThermostatMLInstance.T_desired": 34.0,
     "{Controller}.ControllerInstance.T_desired": 34.0
   },

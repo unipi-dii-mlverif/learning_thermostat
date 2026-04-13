@@ -62,6 +62,14 @@
     <ScalarVariable name="T_bair_plant_in" valueReference="12" variability="continuous" causality="input">
       <Real start="0.0"/>
     </ScalarVariable>
+    <!--Index of variable = "14"-->
+    <ScalarVariable name="open_lid_at_time" valueReference="13" variability="fixed" causality="parameter">
+      <Real start="-1.0"/>
+    </ScalarVariable>
+    <!--Index of variable = "15"-->
+    <ScalarVariable name="open_lid_out" valueReference="14" variability="discrete" causality="output" initial="calculated">
+      <Boolean/>
+    </ScalarVariable>
   </ModelVariables>
   <ModelStructure>
     <Outputs>
@@ -69,12 +77,14 @@
       <Unknown index="6" dependencies="9 10 11 12 13" />
       <Unknown index="7" dependencies="9 10 11 12 13" />
       <Unknown index="8" dependencies="9 10 11 12 13" />
+      <Unknown index="15" dependencies="" />
     </Outputs>
     <InitialUnknowns>
       <Unknown index="5" />
       <Unknown index="6" />
       <Unknown index="7" />
       <Unknown index="8" />
+      <Unknown index="15" />
     </InitialUnknowns>
   </ModelStructure>
 </fmiModelDescription>

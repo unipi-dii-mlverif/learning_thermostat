@@ -41,6 +41,9 @@
       "{Plant}.PlantInstance.T_room_in",
       "{Supervisor}.SupervisorInstance.T_room_in",
       "{KalmanFilter}.KalmanFilterInstance.T_room_in"
+    ],
+    "{Supervisor}.SupervisorInstance.open_lid_out": [
+      "{Plant}.PlantInstance.open_lid_in"
     ]
   },
   "parameters": {
