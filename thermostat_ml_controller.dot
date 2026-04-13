@@ -1,0 +1,125 @@
+digraph ThermostatMLController {
+    rankdir = LR;
+    splines = polyline;
+    nodesep = 0.55;
+    ranksep = 1.1;
+    node [fontname="Helvetica", fontsize=10, style=filled];
+    edge [fontname="Helvetica", fontsize=9];
+
+    // ─── INPUTS ──────────────────────────────────────────────────────
+    T_bair  [label="T_bair\n(room temperature)",            shape=ellipse, fillcolor="#AED6F1"];
+    params  [label="T_desired = 25.5 °C\nUL_in,  LL_in\nH_in,  C_in\n(parameters)",
+                                                             shape=note,    fillcolor="#D5DBDB"];
+    t_in    [label="time",                                   shape=ellipse, fillcolor="#D5DBDB"];
+
+    // ─── DERIVATIVE BLOCK ────────────────────────────────────────────
+    deriv   [label="d/dt\n(Derivative)",                     shape=box,     fillcolor="#A9DFBF"];
+
+    // ─── COMPARATORS (summing junctions) ─────────────────────────────
+    // state[0]: T − (T_d + (UL−LL)/2)   → error relative to setpoint midpoint
+    // state[1]: T − (T_d − LL)           → distance above lower bound
+    // state[2]: T − (T_d + UL)           → distance from upper bound
+    // error for integrator: T − (T_d + UL − 0.6)
+    cmp_mid [label="Σ",  shape=circle, fillcolor="#F9E79F",  width=0.55, fixedsize=true];
+    cmp_ll  [label="Σ",  shape=circle, fillcolor="#F9E79F",  width=0.55, fixedsize=true];
+    cmp_ul  [label="Σ",  shape=circle, fillcolor="#F9E79F",  width=0.55, fixedsize=true];
+    cmp_I   [label="Σ",  shape=circle, fillcolor="#F9E79F",  width=0.55, fixedsize=true];
+
+    // ─── LEAKY INTEGRATOR ────────────────────────────────────────────
+    integrator [label="Leaky Integrator\nε[k+1] = 0.9·ε[k] + e_int",
+                shape=box, fillcolor="#A9DFBF"];
+
+    // ─── TIMING BLOCKS ───────────────────────────────────────────────
+    comm_latch [label="Commutation\nTime Latch\nt_comm",     shape=box,     fillcolor="#F1948A"];
+    delta_t    [label="Δt = t − t_comm",                     shape=box,     fillcolor="#A9DFBF"];
+    tanh_C     [label="tanh((Δt − C_in) / 2)\n(cooling timer constraint)",
+                shape=box, fillcolor="#A9DFBF"];
+    tanh_H     [label="tanh((Δt − H_in) / 2)\n(heating timer constraint)",
+                shape=box, fillcolor="#A9DFBF"];
+
+    // ─── STATE VECTOR ────────────────────────────────────────────────
+    sv [label="State Vector\n──────────────────────────────────────────────────\nstate[0]: e_mid = T − (Td + (UL−LL)/2)\nstate[1]: e_LL  = T − (Td − LL)\nstate[2]: e_UL  = T − (Td + UL)\nstate[3]: tanh_C   (cooling constraint)\nstate[4]: tanh_H   (heating constraint)\nstate[5]: dT/dt    (temperature derivative)\nstate[6]: ε        (leaky-integral error)",
+        shape=box, fillcolor="#D2B4DE"];
+
+    // ─── NEURAL NETWORK ──────────────────────────────────────────────
+    // Layers: 7 → 64 (LeakyReLU) → 128 (ReLU) → 128 (ReLU, Dropout 0.1)
+    //          → 64 (LeakyReLU) → 1 (Sigmoid)
+    nn  [label="Neural Network\n(7 inputs → Sigmoid output ∈ [0, 1])",
+         shape=box3d, fillcolor="#F0B27A", width=3.2];
+
+    // ─── THRESHOLD / DECISION ────────────────────────────────────────
+    thresh [label="p ≥ 0.5 ?",     shape=diamond, fillcolor="#F9E79F"];
+
+    // ─── PLANT OUTPUT ────────────────────────────────────────────────
+    heater_out [label="heater_on_out\n(ON / OFF)",            shape=ellipse, fillcolor="#E74C3C", fontcolor=white];
+
+    // ─── BC SUPERVISOR  (dashed = active only during BC training phase) ──
+    h_in   [label="heater_on_in\n(expert / supervisor)",
+            shape=ellipse, fillcolor="#AED6F1", style="dashed,filled"];
+    bc_trn [label="BC Phase Training\nSlidingWindow  ·  BCE Loss\n(phase: bc, t < 3 000 s)",
+            shape=box, fillcolor="#AED6F1", style="dashed,filled"];
+
+    // ─── RL TRAINING  (dashed = active only during RL training phase) ────
+    reward  [label="Reward  r(T, action, timing)\n(tracking · barrier · derivative\n· timing constraints)",
+             shape=box, fillcolor="#FAD7A0", style="dashed,filled"];
+    rl_trn  [label="RL Phase Training\nREINFORCE  ·  Policy Gradient\n(phase: rl, 3 000 s – 12 000 s)",
+             shape=box, fillcolor="#FAD7A0", style="dashed,filled"];
+
+    // ═══════════════════════════════════════════════════════════════════
+    //  SIGNAL FLOW
+    // ═══════════════════════════════════════════════════════════════════
+
+    // Temperature → derivative
+    T_bair -> deriv     [label="T"];
+    deriv  -> sv        [label="dT/dt  →  state[5]"];
+
+    // Temperature → comparators (positive input)
+    T_bair -> cmp_mid;
+    T_bair -> cmp_ll;
+    T_bair -> cmp_ul;
+    T_bair -> cmp_I;
+
+    // Parameters → comparators (negative / reference input)
+    params -> cmp_mid   [label="ref = Td + (UL−LL)/2"];
+    params -> cmp_ll    [label="ref = Td − LL"];
+    params -> cmp_ul    [label="ref = Td + UL"];
+    params -> cmp_I     [label="ref = Td + UL − 0.6"];
+    params -> tanh_C    [label="C_in"];
+    params -> tanh_H    [label="H_in"];
+
+    // Comparator outputs
+    cmp_mid -> sv           [label="state[0]"];
+    cmp_ll  -> sv           [label="state[1]"];
+    cmp_ul  -> sv           [label="state[2]"];
+    cmp_I   -> integrator   [label="e_int"];
+    integrator -> sv        [label="ε  →  state[6]"];
+
+    // Timing chain
+    t_in       -> delta_t;
+    comm_latch -> delta_t   [label="t_comm"];
+    delta_t    -> tanh_C;
+    delta_t    -> tanh_H;
+    tanh_C     -> sv        [label="state[3]"];
+    tanh_H     -> sv        [label="state[4]"];
+
+    // Inference path
+    sv     -> nn;
+    nn     -> thresh        [label="p ∈ [0, 1]"];
+    thresh -> heater_out    [label="binary\ndecision"];
+
+    // Feedback: output change → latch updated commutation time
+    heater_out -> comm_latch [label="on change\n→ t_comm = t",
+                               style=dashed, color=gray, constraint=false];
+
+    // ─── BC supervisor path (training only) ──────────────────────────
+    h_in   -> bc_trn  [style=dashed];
+    bc_trn -> nn      [label="∇w  (supervised gradient)",
+                        style=dashed, color=blue, constraint=false];
+
+    // ─── RL training path (training only) ────────────────────────────
+    heater_out -> reward [style=dashed, color="#27AE60", constraint=false];
+    sv         -> reward [style=dashed, color="#27AE60", constraint=false];
+    reward     -> rl_trn [style=dashed, color="#27AE60"];
+    rl_trn     -> nn     [label="∇w  (policy gradient)",
+                           style=dashed, color="#27AE60", constraint=false];
+}
