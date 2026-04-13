@@ -261,10 +261,10 @@ def plot_2d_t_vs_tdes(model):
 
     tex_path = os.path.join(SAVE_DIR, 't_vs_tdes_region.tex')
     export_tex_pgf(result_matrix, TDES_GRID, TDES_STEP, T_GRID, T_STEP,
-                   r'Desired Temperature $T_{\mathrm{des}}$ ($^{\circ}$C)',
+                   r'Desired Temperature UL ($^{\circ}$C)',
                    r'Temperature $T$ ($^{\circ}$C)',
                    'Heater Decision Regions', tex_path,
-                   subtitle=f'LL={LL}, UL={UL}, $\\dot{{T}}=0$, $\\Delta t={time_since_comm}$\\,s')
+                   subtitle=f'$\\mathrm{{LL}}=\\mathrm{{UL}}-5$, $\\dot{{T}}=0$, $\\Delta t={time_since_comm}$\\,s')
 
     fig, ax = plt.subplots(figsize=(12, 7))
     cmap = mcolors.ListedColormap(['#ff9999', '#ffee88', '#88cc88'])
@@ -273,11 +273,11 @@ def plot_2d_t_vs_tdes(model):
     cbar = plt.colorbar(mesh, ax=ax, ticks=[0.25, 1.0, 2.0])
     cbar.set_ticklabels(['Definitely OFF', 'Possibly ON', 'Definitely ON'])
     cbar.ax.tick_params(labelsize=10)
-    ax.set_xlabel('Desired Temperature (°C)', fontsize=12)
+    ax.set_xlabel('Desired Temperature LL (°C)', fontsize=12)
     ax.set_ylabel('Temperature (°C)', fontsize=12)
     ax.set_title(
-        'Heater Decision Regions — output \u2265 0.5\n'
-        f'(LL={LL}, UL={UL}, dT/dt=0, tsc={time_since_comm}s, '
+        'Heater Decision Regions — output ≥ 0.5\n'
+        f'(LL=UL-5, dT/dt=0, tsc={time_since_comm}s, '
         f'C_flag={C_flag:.2f}, H_flag={H_flag:.2f})',
         fontsize=12,
     )
